@@ -47,16 +47,93 @@
         }
     }
 
-    // Cánh đào, cánh mai rơi nhẹ
+    // --- CÁC LỚP CẢNH: xa -> gần ---
+    const phone = innerWidth < 769;
+    const add = (box, cls, css, depth) => {
+        const d = document.createElement('div');
+        d.className = cls + (depth !== undefined ? ' d3-layer' : '');
+        d.style.cssText = css;
+        if (depth !== undefined) d.dataset.depth = depth;
+        box.appendChild(d);
+        return d;
+    };
+    const scene = (cls) => { const d = document.createElement('div'); d.className = 'tet-scene ' + cls; d.setAttribute('aria-hidden', 'true'); return d; };
+    const lantern = (box, css, depth, rope, far) => {
+        const h = 150 + rope, id = 'tl' + rope;
+        add(box, 'tet-lantern' + (far ? ' far' : ''), css, depth).innerHTML = `<svg viewBox="0 0 100 ${h}"><defs>
+            <radialGradient id="${id}" cx=".42" cy=".42" r=".68"><stop offset="0" stop-color="#FFB347"/><stop offset=".32" stop-color="#F2452F"/><stop offset=".78" stop-color="#C41C18"/><stop offset="1" stop-color="#7E0C0C"/></radialGradient>
+            <linearGradient id="${id}g"><stop offset="0" stop-color="#A86A0C"/><stop offset=".35" stop-color="#FFE08A"/><stop offset="1" stop-color="#B87710"/></linearGradient></defs>
+            <path d="M50 0V${rope}" stroke="#E8B84A" stroke-width="1.6"/><g transform="translate(0 ${rope})">
+            <ellipse cx="50" cy="48" rx="46" ry="37" fill="url(#${id})"/>
+            <g fill="none" stroke="#FFCF63" stroke-opacity=".75" stroke-width="1.3"><ellipse cx="50" cy="48" rx="35" ry="37"/><ellipse cx="50" cy="48" rx="21" ry="37"/><ellipse cx="50" cy="48" rx="6" ry="37"/></g>
+            <rect x="32" y="6" width="36" height="9" rx="3" fill="url(#${id}g)"/><rect x="32" y="81" width="36" height="9" rx="3" fill="url(#${id}g)"/>
+            <g stroke="#E8362B" stroke-width="2.6" stroke-linecap="round"><path d="M38 90V126M44 90V136M50 90V142M56 90V136M62 90V126"/></g><circle cx="50" cy="95" r="5" fill="url(#${id}g)"/></g></svg>`;
+    };
+    const FLIP = 'transform:scaleX(-1);', UP = 'transform:scaleY(-1);', TURN = 'transform:scale(-1,-1);';
+
+    if (isAlbum) {
+        const view = document.querySelector('.image-viewer');
+        const back = scene('back'), front = scene('front');
+        add(back, 'tet-glow', 'left:10%;top:-10%;width:80%;height:100%', -14);
+        add(back, 'tet-floor', '');
+        if (phone) {
+            add(back, 'tet-br dao', 'top:-3%;right:-5%;width:64%;' + FLIP, 10);
+            add(back, 'tet-br mai', 'bottom:-2%;left:-5%;width:58%;' + UP, 14);
+        } else {
+            add(back, 'tet-br mai far', 'top:-4%;left:16%;width:34%;', -16);
+            lantern(back, 'left:19%;--w:6.5%;--dl:-2s', -8, 60, true);
+            lantern(back, 'left:4%;--w:11%', 16, 90);
+            add(back, 'tet-br dao', 'top:-3%;right:-3%;width:44%;' + FLIP, 18);
+            add(back, 'tet-br mai', 'bottom:-3%;left:-4%;width:36%;' + UP, 26);
+        }
+        add(back, 'tet-shade', '', 6);
+        // Cành hoa sát mắt, hơi nhòe như chụp ống kính thật
+        add(front, 'tet-br dao near', (phone ? 'bottom:-15%;right:-30%;width:66%;' : 'bottom:-19%;right:-13%;width:40%;') + TURN, 58);
+        view.prepend(back);
+        view.append(front);
+        add(view, 'tet-frame', '');
+    } else {
+        const back = scene('back'), front = scene('front');
+        add(back, 'tet-glow', 'left:0;right:0;top:4%;height:80%', -12);
+        if (!phone) {
+            add(back, 'tet-br mai far', 'top:-2%;left:24%;width:26%;', -18);
+            add(back, 'tet-br dao far', 'top:-4%;right:22%;width:26%;' + FLIP, -14);
+            lantern(back, 'left:22%;--w:64px;--dl:-2s', -6, 230, true);
+            lantern(back, 'right:23%;--w:58px;--dl:-3s', -9, 270, true);
+            lantern(back, 'left:8%;--w:120px', 20, 170);
+            lantern(back, 'right:7%;--w:132px;--dl:-1.5s', 24, 140);
+        }
+        add(back, 'tet-br dao', `top:-10px;left:-14px;width:${phone ? 62 : 38}vw;max-width:560px`, 16);
+        add(back, 'tet-br mai', `top:-10px;right:-14px;width:${phone ? 62 : 38}vw;max-width:560px;` + FLIP, 22);
+        // Ba lớp sóng cắt giấy
+        const sea = (r, c1, c2, line) => {
+            const w = r * 2, ring = (cx, cy, f) => `<circle cx="${cx}" cy="${cy}" r="${r * .96}" fill="${f}"/><circle cx="${cx}" cy="${cy}" r="${r * .7}" fill="none"/><circle cx="${cx}" cy="${cy}" r="${r * .44}" fill="none"/>`;
+            return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${r * 2}"><g stroke="${line}" stroke-width="${r / 24}">${ring(0, r, c1)}${ring(w, r, c1)}${ring(r, r * 1.5, c2)}</g></svg>`)}")`;
+        };
+        [[38, 62, '#8E1411', '#7C0F0D', '#C98F33', 6], [50, 26, '#B3221B', '#9A1814', '#E8B84A', 18], [66, -34, '#D8362B', '#BC261E', '#FFD56B', 38]].forEach(([r, b, c1, c2, l, d]) => {
+            const k = phone ? 0.78 : 1;
+            add(back, 'tet-sea', `height:${r * 2 * k}px;bottom:${(b - r * 0.55) * k}px;background-size:${r * 2 * k}px ${r * 2 * k}px;background-image:${sea(r, c1, c2, l)}`, d);
+        });
+        add(front, 'tet-br dao near', (phone ? 'bottom:-30px;right:-34%;width:70%;' : 'bottom:-70px;right:-7%;width:34%;') + TURN, 70);
+        document.body.prepend(back);
+        document.body.append(front);
+    }
+
+    // --- Cánh đào, cánh mai rơi: tấm xa nhỏ và mờ, tấm gần to và nhanh ---
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const box = document.createElement('div');
     box.className = 'tet-petals';
     box.setAttribute('aria-hidden', 'true');
-    const n = innerWidth < 700 ? 12 : 22;
+    const n = phone ? 13 : 24;
     for (let i = 0; i < n; i++) {
-        const p = document.createElement('i'), t = 9 + Math.random() * 9;
+        const near = i < 3, far = !near && i % 2 === 0;
+        const p = document.createElement('i'), t = near ? 6 + Math.random() * 3 : far ? 15 + Math.random() * 7 : 9 + Math.random() * 5;
         const dao = Math.random() < 0.6;
-        const v = { x: Math.random() * 100 + '%', s: 9 + Math.random() * 8 + 'px', t: t + 's', d: -Math.random() * t + 's', w: 20 + Math.random() * 50 + 'px', c1: dao ? '#FFD3E0' : '#FFE88A', c2: dao ? '#FF7FA8' : '#FFC21A' };
+        const size = near ? 24 + Math.random() * 10 : far ? 6 + Math.random() * 3 : 11 + Math.random() * 6;
+        const x = near ? (i % 2 ? Math.random() * 10 : 88 + Math.random() * 10) : Math.random() * 100; // tấm to chỉ rơi hai bên mép
+        const v = { x: x + '%', s: size + 'px', t: t + 's', d: -Math.random() * t + 's', w: (near ? 24 : 20 + Math.random() * 50) + 'px', c1: dao ? '#FFD3E0' : '#FFE88A', c2: dao ? '#FF7FA8' : '#FFC21A' };
         for (const k in v) p.style.setProperty('--' + k, v[k]);
+        if (near) p.style.filter = 'blur(2px)'; else if (far) p.style.opacity = 0.55;
         box.appendChild(p);
     }
     document.body.appendChild(box);

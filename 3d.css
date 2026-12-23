@@ -1,0 +1,72 @@
+/* ============================================================
+   CHIỀU SÂU 3D (dùng chung cho index.html và hinhanh.html)
+   Muốn tắt: xóa 2 dòng có 3d.css và 3d.js trong mỗi trang.
+   ============================================================ */
+.d3-layer, .d3-tilt { will-change: translate, rotate; }
+
+/* --- Ảnh trong album: cả xấp nghiêng theo tay, ảnh cũ lùi dần ra sau --- */
+.d3 .image-viewer { perspective: 1300px; }
+.d3 .image-wrapper { perspective: none; transform-style: preserve-3d; will-change: transform; }
+.d3 .image-wrapper img {
+    box-shadow:
+        1px 1px 0 #EFE4D2, 2px 2px 0 #E3D5BF, 3px 3px 0 #D3C2A8, 4px 4px 0 #BFAC90,
+        10px 34px 46px rgba(40, 5, 5, 0.5), 4px 8px 14px rgba(40, 5, 5, 0.32);
+}
+.d3 .image-wrapper[data-fx="stack"] img {
+    transform:
+        translate3d(calc(var(--px, 0px) * var(--sp, 1)), calc(var(--py, 0px) * var(--sp, 1)), var(--pz, 0px))
+        scale(var(--scale)) rotate(var(--tilt));
+    transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.7s ease;
+}
+.d3 .image-wrapper[data-fx="stack"] img.pile { filter: brightness(var(--dim, 1)); }
+.d3 .image-wrapper[data-fx="stack"] img.fr-film { box-shadow: 1px 1px 0 #3A322E, 2px 2px 0 #2A2320, 3px 3px 0 #1C1614, 10px 34px 46px rgba(40, 5, 5, 0.5); }
+@media (min-width: 769px) {
+    .d3 .image-wrapper[data-fx="stack"] img { max-width: 84%; max-height: 90%; }
+}
+
+/* --- Bảng, thẻ, nút có bề dày; bấm vào thì lún xuống --- */
+.d3 .btn-upload, .d3 .btn-submit { box-shadow: 0 5px 0 #7E0E0E, 0 12px 20px rgba(80, 5, 5, 0.35); }
+.d3 .kn-open { box-shadow: 0 5px 0 #B77A14, 0 12px 20px rgba(60, 5, 5, 0.4); }
+.d3 .arrow, .d3 .tool-btn { box-shadow: 0 4px 0 #D3B98A, 0 10px 18px rgba(60, 5, 5, 0.4); }
+.d3 .music-btn { box-shadow: 0 4px 0 #7E0E0E, 0 8px 14px rgba(80, 5, 5, 0.3); }
+.d3 .btn-play { box-shadow: 0 4px 0 #9AD3BB; }
+.d3 .btn-play.on { box-shadow: 0 4px 0 #14593B; }
+.d3 .btn-upload:active, .d3 .btn-submit:active, .d3 .kn-open:active { transform: translateY(5px); box-shadow: 0 0 0 #7E0E0E, 0 3px 8px rgba(80, 5, 5, 0.35); }
+.d3 .tool-btn:active, .d3 .music-btn:active, .d3 .btn-play:active { transform: translateY(4px); box-shadow: 0 0 0 #7E0E0E; }
+.d3 .arrow:active { transform: translateY(calc(-50% + 4px)); box-shadow: 0 0 0 #D3B98A; }
+.d3 .size-select { box-shadow: inset 0 2px 4px rgba(120, 60, 20, 0.12); }
+
+/* --- Dải ảnh nhỏ trên điện thoại: xếp quạt quanh ảnh đang xem --- */
+@media (max-width: 768px) {
+    .d3 .filmstrip { padding-top: 10px; padding-bottom: 12px; }
+    .d3 .thumb { transform: perspective(260px) rotateY(-34deg) scale(0.94); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s, box-shadow 0.3s; }
+    .d3 .thumb:has(~ .thumb.active) { transform: perspective(260px) rotateY(34deg) scale(0.94); }
+    .d3 .thumb.active { transform: perspective(260px) translateZ(28px); box-shadow: 0 8px 14px rgba(80, 10, 5, 0.4); }
+}
+
+/* --- Thẻ đăng nhập: chữ và nút nổi lên khỏi mặt giấy --- */
+.d3 .page { perspective: 1100px; }
+.d3 .panel { transform-style: preserve-3d; }
+.d3 .panel .eyebrow { transform: translateZ(26px); }
+.d3 .panel h1 { transform: translateZ(46px); text-shadow: 0 2px 0 rgba(255, 255, 255, 0.9), 0 7px 9px rgba(120, 30, 10, 0.24); }
+.d3 .panel form { transform-style: preserve-3d; }
+.d3 .panel .input-wrap { transform: translateZ(12px); }
+.d3 .panel .field input { box-shadow: inset 0 3px 6px rgba(120, 60, 20, 0.14); }
+.d3 .panel::before { transform: translateZ(18px) rotate(-6deg); }
+.d3 .panel::after { transform: translateZ(18px) rotate(5deg); }
+.d3 .panel form.shake { transform-style: flat; }
+
+/* --- Màn Kỷ niệm: xấp ảnh có độ sâu --- */
+.d3 .kn-paper, .d3 .kn-end { perspective: 900px; }
+.d3 .kn-3d { transform-style: preserve-3d; }
+.d3 .kn-3d .kn-ph {
+    transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+    box-shadow:
+        1px 1px 0 #E8DCC6, 2px 2px 0 #D6C6AA, 3px 3px 0 #BBA888,
+        6px calc(var(--u) * 3.6) calc(var(--u) * 6) rgba(60, 25, 10, 0.42), 2px 4px 8px rgba(60, 25, 10, 0.25);
+}
+.d3 .kn-3d .kn-ph.film { box-shadow: 6px calc(var(--u) * 3.6) calc(var(--u) * 6) rgba(60, 25, 10, 0.42); }
+.d3 .kn-card { box-shadow: 1px 1px 0 #EAD9B4, 2px 2px 0 #D4BE90, 3px 3px 0 #B79F6E, 0 calc(var(--u) * 3) calc(var(--u) * 6) rgba(50, 5, 5, 0.5); }
+.d3 .kn-acts button { box-shadow: 0 5px 0 #D9C49A, 0 12px 18px rgba(80, 30, 10, 0.18); }
+.d3 .kn-acts button.main { box-shadow: 0 5px 0 #7E0E0E, 0 12px 18px rgba(80, 5, 5, 0.3); }
+.d3 .kn-acts button:active { transform: translateY(5px); box-shadow: none; }

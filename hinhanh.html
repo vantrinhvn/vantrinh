@@ -899,6 +899,7 @@
         }
     </style>
     <link rel="stylesheet" href="tet.css?v=1"> <!-- Giao diện Tết -->
+    <link rel="stylesheet" href="3d.css?v=1"> <!-- Chiều sâu 3D -->
 </head>
 <body>
 
@@ -1018,6 +1019,7 @@
     </div>
 
     <script src="tet.js?v=1"></script> <!-- Giao diện Tết -->
+    <script src="3d.js?v=1"></script> <!-- Chiều sâu 3D -->
 
     <script>
         // 1. Chặn chuột phải
@@ -1274,6 +1276,11 @@
                 const z = pile.indexOf(im);
                 im.classList.toggle('pile', z >= 0);
                 im.style.zIndex = im === img ? 10 : z >= 0 ? z + 1 : '';
+                // Càng cũ càng lùi xa, tối dần và xòe rộng ra
+                const back = z >= 0 ? pile.length - z : 0;
+                im.style.setProperty('--pz', -back * 75 + 'px');
+                im.style.setProperty('--sp', 1 + back * 1.1);
+                im.style.setProperty('--dim', 1 - back * 0.09);
             });
             // Tải sẵn ảnh kế tiếp để bay vào là thấy ngay
             [1, 2].forEach(k => { images[(currentIndex + k) % images.length].loading = 'eager'; });
@@ -1683,11 +1690,17 @@
             ], ms, 'cubic-bezier(0.16, 0.84, 0.3, 1)');
         }
 
+        // Có tấm mới thì các tấm cũ lùi sâu ra sau
+        function knSink(box) {
+            const n = box.children.length;
+            [...box.children].forEach((c, i) => { c.style.translate = `0 0 ${-(n - 1 - i) * 34}px`; });
+        }
+
         // --- Cảnh 1 ---
         async function knScenePile(load, total, check) {
             knPhase = 'pile';
             const L = knLayer('kn-paper', '<div class="kn-ghost">Khoảnh khắc<br>ý nghĩa</div><div class="kn-tape"></div>');
-            const pile = knEl('kn-layer'); pile.style.cssText = 'position:absolute;inset:0;top:4%';
+            const pile = knEl('kn-layer kn-3d'); pile.style.cssText = 'position:absolute;inset:0;top:4%';
             const bar = knEl('kn-bar', '<div class="kn-fill"><span></span></div>');
             L.append(pile, bar);
             const fill = bar.firstChild, label = fill.firstChild;
@@ -1703,6 +1716,7 @@
                 const ar = kind === 'polaroid' ? (wide ? 1.12 : 0.95) : (wide ? 1.25 : 0.74);
                 const el = knFrame(p, kind, wide ? 68 : kind === 'film' ? 58 : 60, ar, i % 5 === 3);
                 pile.appendChild(el);
+                knSink(pile);
                 knThrow(el, i, knRand(-7, 7), knRand(-6, 7), knRand(-7, 7));
                 if (pile.children.length > 11) pile.firstChild.remove();
                 await knWait(i < 3 ? 560 : 430);
@@ -1785,7 +1799,7 @@
         async function knScenePages(old, pages) {
             knPhase = 'pages';
             const L = knLayer('kn-paper');
-            const box = knEl(''); box.style.cssText = 'position:absolute;inset:0;top:12%';
+            const box = knEl('kn-3d'); box.style.cssText = 'position:absolute;inset:0;top:12%';
             const dots = knEl('kn-dots', pages.map(() => '<i></i>').join(''));
             L.append(box, dots);
             const kinds = ['print', 'polaroid', 'film', 'print', 'polaroid', 'print', 'film', 'polaroid'];
@@ -1796,6 +1810,7 @@
                 const w = Math.min(84, (uH * 0.62) * ar + extra);
                 const el = knFrame(p, kind, w, ar, false);
                 box.appendChild(el);
+                knSink(box);
                 return el;
             };
             let no = null;
@@ -1842,6 +1857,7 @@
             const left = Math.max(0, images.length - KN.pages);
             const L = knLayer('kn-end', `<h2 class="kn-script">${window.TET_END || 'Hẹn gặp lại nhé'}</h2><div class="kn-wall"></div><p class="kn-hand">${left ? `Còn ${left} tấm nữa<br>đang chờ trong album` : 'Hẹn gặp ở những tấm ảnh sau'}</p><div class="kn-acts"><button type="button" data-kn="again">Xem lại</button><button type="button" class="main" data-kn="album">Về album</button></div>`);
             const wall = L.querySelector('.kn-wall');
+            wall.classList.add('kn-3d');
             wall.style.cssText = 'position:absolute;inset:0;top:-6%;pointer-events:none';
             await knAnim(L, [{ opacity: 0 }, { opacity: 1 }], 400, 'ease');
             old.remove();
@@ -1850,6 +1866,7 @@
             for (let i = 0; i < n; i++) {
                 const el = knFrame(ready[(ready.length - 1 - i)], i % 4 === 1 ? 'polaroid' : 'print', 33 * k, 1);
                 wall.appendChild(el);
+                el.style.translate = `0 0 ${[0, 34, 12, 26, 52, 8, 16, 30, 4][i]}px`;
                 knThrow(el, i, (i % 3 - 1) * 30 * k + knRand(-1.5, 1.5), (Math.floor(i / 3) - 1) * 31 * k + knRand(-1.5, 1.5), knRand(-7, 7), 560);
                 await knWait(110);
             }

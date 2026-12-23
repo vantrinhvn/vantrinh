@@ -43,18 +43,7 @@
 /* ===================== TRANG ĐĂNG NHẬP ===================== */
 body.tet-login { background: var(--tet-wave), linear-gradient(180deg, #C92A20 0%, #A81B17 55%, #861010 100%); }
 .tet-login .sky-deco { background: none; }
-.tet-login .sky-deco::before,
-.tet-login .sky-deco::after {
-    content: ""; position: absolute; top: 0;
-    width: clamp(230px, 40vw, 560px); aspect-ratio: 600 / 440;
-    background: url("tet-dao.svg") 0 0 / 100% auto no-repeat;
-}
-.tet-login .sky-deco::before { left: 0; }
-.tet-login .sky-deco::after { right: 0; background-image: url("tet-mai.svg"); transform: scaleX(-1); }
-.tet-login .meadow {
-    opacity: 1; height: 72px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='72'%3E%3Cg stroke='%23FFD56B' stroke-width='2'%3E%3Cg fill='%23B5231C'%3E%3Ccircle cx='0' cy='58' r='46'/%3E%3Ccircle cx='96' cy='58' r='46'/%3E%3C/g%3E%3Cg fill='none'%3E%3Ccircle cx='0' cy='58' r='34'/%3E%3Ccircle cx='0' cy='58' r='22'/%3E%3Ccircle cx='96' cy='58' r='34'/%3E%3Ccircle cx='96' cy='58' r='22'/%3E%3C/g%3E%3Ccircle cx='48' cy='82' r='46' fill='%238E1411'/%3E%3Cg fill='none'%3E%3Ccircle cx='48' cy='82' r='34'/%3E%3Ccircle cx='48' cy='82' r='22'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 50% 100% / 96px 72px repeat-x;
-}
+.tet-login .meadow { display: none; }
 .tet-login .rope path { stroke: var(--tet-gold); }
 .tet-login .polaroid { background: var(--tet-cream); box-shadow: 0 16px 30px rgba(60, 5, 5, 0.38), 0 2px 5px rgba(60, 5, 5, 0.25); }
 .tet-login .polaroid .cap { color: #9C1512; }
@@ -85,16 +74,7 @@ body.tet-album { background: var(--tet-wave), linear-gradient(160deg, #C92A20 0%
 
 .tet-album .image-viewer {
     background: var(--tet-wave), radial-gradient(90% 80% at 50% 45%, #D4382B, #A81B17 70%, #8E1411);
-    box-shadow: inset 0 0 0 2px #EBC46A;
 }
-.tet-album .image-viewer::before,
-.tet-album .image-viewer::after {
-    content: ""; position: absolute; z-index: 0; pointer-events: none;
-    width: clamp(210px, 34vw, 480px); aspect-ratio: 600 / 440;
-    background: url("tet-dao.svg") 0 0 / 100% auto no-repeat;
-}
-.tet-album .image-viewer::before { top: 0; right: 0; transform: scaleX(-1); }
-.tet-album .image-viewer::after { bottom: 0; left: 0; background-image: url("tet-mai.svg"); transform: scaleY(-1); }
 .tet-album .image-wrapper { z-index: 1; }
 .tet-album .image-wrapper img { box-shadow: 0 26px 50px rgba(50, 5, 5, 0.42), 0 3px 10px rgba(50, 5, 5, 0.25); }
 .tet-album .image-wrapper[data-fx="stack"] img.fr-film {
@@ -143,11 +123,53 @@ body.tet-album { background: var(--tet-wave), linear-gradient(160deg, #C92A20 0%
 .tet-album .kn-end h2 { color: var(--coral-ink); top: 11%; }
 .tet-album .kn-acts { z-index: 1; }
 
+/* ===================== CÁC LỚP CẢNH (tạo hộp giấy nhiều lớp) ===================== */
+.tet-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.tet-login .tet-scene { position: fixed; z-index: 0; }
+.tet-scene.front { z-index: 6; }
+.tet-login .tet-scene.front { z-index: 3; }
+.tet-br { position: absolute; aspect-ratio: 600 / 440; background: 0 0 / 100% auto no-repeat; }
+.tet-br span { display: block; width: 100%; height: 100%; background: inherit; }
+.tet-br.dao { background-image: url("tet-dao.svg"); }
+.tet-br.mai { background-image: url("tet-mai.svg"); }
+.tet-br { filter: drop-shadow(0 14px 10px rgba(50, 0, 0, 0.45)); }
+.tet-br.far { opacity: 0.5; filter: blur(2px) brightness(0.72); }
+.tet-br.near { filter: blur(3px); }
+
+/* Mặt đất hoa văn chạy xa dần */
+.tet-floor {
+    position: absolute; left: -60%; right: -60%; bottom: -4%; height: 60%;
+    transform-origin: 50% 100%; transform: perspective(700px) rotateX(74deg);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='36'%3E%3Cg fill='none' stroke='%23FFD56B' stroke-opacity='.5' stroke-width='1.6'%3E%3Cpath d='M0 36a36 36 0 0 1 72 0M10 36a26 26 0 0 1 52 0M20 36a16 16 0 0 1 32 0M-36 18a36 36 0 0 1 72 0M36 18a36 36 0 0 1 72 0'/%3E%3C/g%3E%3C/svg%3E") 50% 0 / 132px 66px, linear-gradient(#5E0909, #A01813);
+    -webkit-mask: linear-gradient(transparent, #000 45%); mask: linear-gradient(transparent, #000 45%);
+}
+.tet-shade { position: absolute; left: 24%; right: 24%; bottom: 1%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(35, 0, 0, 0.6), transparent); }
+/* Khung hộp: viền vàng nổi, bên trong lõm vào */
+.tet-frame {
+    position: absolute; inset: 0; border-radius: inherit; z-index: 7; pointer-events: none;
+    box-shadow: inset 0 0 0 3px #EBC46A, inset 0 0 0 4px #A96F12, inset 0 14px 26px rgba(50, 0, 0, 0.55), inset 12px 0 22px rgba(50, 0, 0, 0.32), inset -12px 0 22px rgba(50, 0, 0, 0.32);
+}
+.tet-glow { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 190, 80, 0.5), transparent); }
+
+/* Đèn lồng treo */
+.tet-lantern { position: absolute; top: -10px; width: var(--w); }
+.tet-lantern svg { display: block; width: 100%; height: auto; transform-origin: 50% 0; animation: tet-swing 5s ease-in-out var(--dl, 0s) infinite alternate; filter: drop-shadow(0 18px 12px rgba(50, 0, 0, 0.45)); }
+.tet-lantern.far svg { filter: blur(1.4px) brightness(0.72); }
+@keyframes tet-swing { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+
+/* Sóng cắt giấy, ba lớp trước sau */
+.tet-sea { position: absolute; left: -60px; right: -60px; background: 50% 0 repeat-x; filter: drop-shadow(0 -7px 6px rgba(50, 0, 0, 0.4)); }
+
+/* Bảng dày như gỗ sơn son thếp vàng */
+.tet-album .topbar, .tet-album .filmstrip { box-shadow: inset 0 2px 0 #fff, 0 5px 0 #D9A545, 0 7px 0 #A96F12, 0 20px 30px rgba(50, 0, 0, 0.45); }
+.tet-login .panel { box-shadow: inset 0 2px 0 #fff, 0 0 0 1.5px #EBC46A, 0 7px 0 1.5px #D9A545, 0 10px 0 1.5px #A96F12, 0 44px 60px rgba(50, 0, 0, 0.55); }
+.tet-login .polaroid { box-shadow: 1px 1px 0 #EADCC0, 2px 2px 0 #D2BF9A, 3px 3px 0 #B49F78, 8px 26px 26px rgba(50, 0, 0, 0.45); }
+
 @media (max-width: 768px) {
+    .tet-floor { height: 46%; }
     .tet-album .topbar::before { width: 110px; height: 80px; right: 84px; top: -8px; opacity: 0; }
     .tet-chip { font-size: 0.8rem; }
     .tet-chip .full { display: none; }
     .tet-chip .short { display: inline; }
-    .tet-login .meadow { height: 56px; background-size: 75px 56px; }
 }
 @media (prefers-reduced-motion: reduce) { .tet-petals { display: none; } }
