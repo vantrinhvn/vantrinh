@@ -59,13 +59,7 @@
 /* --- Màn Kỷ niệm: xấp ảnh có độ sâu --- */
 .d3 .kn-paper, .d3 .kn-end { perspective: 900px; }
 .d3 .kn-3d { transform-style: preserve-3d; }
-.d3 .kn-3d .kn-ph {
-    transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-    box-shadow:
-        1px 1px 0 #E8DCC6, 2px 2px 0 #D6C6AA, 3px 3px 0 #BBA888,
-        6px calc(var(--u) * 3.6) calc(var(--u) * 6) rgba(60, 25, 10, 0.42), 2px 4px 8px rgba(60, 25, 10, 0.25);
-}
-.d3 .kn-3d .kn-ph.film { box-shadow: 6px calc(var(--u) * 3.6) calc(var(--u) * 6) rgba(60, 25, 10, 0.42); }
+.d3 .kn-3d .kn-ph { transition: translate 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .d3 .kn-card { box-shadow: 1px 1px 0 #EAD9B4, 2px 2px 0 #D4BE90, 3px 3px 0 #B79F6E, 0 calc(var(--u) * 3) calc(var(--u) * 6) rgba(50, 5, 5, 0.5); }
 .d3 .kn-acts button { box-shadow: 0 5px 0 #D9C49A, 0 12px 18px rgba(80, 30, 10, 0.18); }
 .d3 .kn-acts button.main { box-shadow: 0 5px 0 #7E0E0E, 0 12px 18px rgba(80, 5, 5, 0.3); }
