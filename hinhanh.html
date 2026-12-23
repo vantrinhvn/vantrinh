@@ -852,7 +852,7 @@
         .kn-card p b { display: block; }
         .kn-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 1); }
         .kn-mini canvas { width: 100%; aspect-ratio: 1; display: block; }
-        .kn-string { position: absolute; left: 0; right: 0; top: 50%; width: 100%; height: calc(var(--u) * 30); overflow: visible; }
+        .kn-string { position: absolute; left: 0; right: 0; top: 55%; width: 100%; height: calc(var(--u) * 30); overflow: visible; }
         .kn-string path { fill: none; stroke: #A08870; stroke-width: 1.1; stroke-linecap: round; }
 
         /* --- Cảnh 3: trang chào --- */
@@ -898,6 +898,7 @@
             .image-wrapper[data-fx="stack"] img.active { animation: fx-fade 0.4s ease both; }
         }
     </style>
+    <link rel="stylesheet" href="tet.css?v=1"> <!-- Giao diện Tết -->
 </head>
 <body>
 
@@ -1015,6 +1016,8 @@
     <div id="status-container" role="status">
         <div id="status"></div>
     </div>
+
+    <script src="tet.js?v=1"></script> <!-- Giao diện Tết -->
 
     <script>
         // 1. Chặn chuột phải
@@ -1837,16 +1840,17 @@
         async function knSceneEnd(old, ready) {
             knPhase = 'end';
             const left = Math.max(0, images.length - KN.pages);
-            const L = knLayer('kn-end', `<h2 class="kn-script">Hẹn gặp lại nhé</h2><div class="kn-wall"></div><p class="kn-hand">${left ? `Còn ${left} tấm nữa<br>đang chờ trong album` : 'Hẹn gặp ở những tấm ảnh sau'}</p><div class="kn-acts"><button type="button" data-kn="again">Xem lại</button><button type="button" class="main" data-kn="album">Về album</button></div>`);
+            const L = knLayer('kn-end', `<h2 class="kn-script">${window.TET_END || 'Hẹn gặp lại nhé'}</h2><div class="kn-wall"></div><p class="kn-hand">${left ? `Còn ${left} tấm nữa<br>đang chờ trong album` : 'Hẹn gặp ở những tấm ảnh sau'}</p><div class="kn-acts"><button type="button" data-kn="again">Xem lại</button><button type="button" class="main" data-kn="album">Về album</button></div>`);
             const wall = L.querySelector('.kn-wall');
             wall.style.cssText = 'position:absolute;inset:0;top:-6%;pointer-events:none';
             await knAnim(L, [{ opacity: 0 }, { opacity: 1 }], 400, 'ease');
             old.remove();
             const n = Math.min(9, ready.length);
+            const k = Math.min(1, knStage.clientHeight / knU() * 0.46 / 97);   // thu nhỏ khi màn hình thấp, khỏi che chữ
             for (let i = 0; i < n; i++) {
-                const el = knFrame(ready[(ready.length - 1 - i)], i % 4 === 1 ? 'polaroid' : 'print', 33, 1);
+                const el = knFrame(ready[(ready.length - 1 - i)], i % 4 === 1 ? 'polaroid' : 'print', 33 * k, 1);
                 wall.appendChild(el);
-                knThrow(el, i, (i % 3 - 1) * 29 + knRand(-1.5, 1.5), (Math.floor(i / 3) - 1) * 31 + knRand(-1.5, 1.5), knRand(-7, 7), 560);
+                knThrow(el, i, (i % 3 - 1) * 30 * k + knRand(-1.5, 1.5), (Math.floor(i / 3) - 1) * 31 * k + knRand(-1.5, 1.5), knRand(-7, 7), 560);
                 await knWait(110);
             }
         }
