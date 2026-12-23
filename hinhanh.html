@@ -33,7 +33,7 @@
     <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js" crossorigin>
     <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Dancing+Script:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg: #FFF7EC;
@@ -637,6 +637,266 @@
             .image-wrapper img.active, .image-wrapper[data-fx] img.active { animation: fx-fade 0.4s ease both; }
             .filmstrip { scroll-behavior: auto; }
         }
+
+        /* ============================================================
+           HIỆU ỨNG "XẤP ẢNH" TRONG KHUNG XEM: ảnh mới bay vào, đè lên ảnh cũ
+           ============================================================ */
+        .image-wrapper[data-fx="stack"] { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+        .image-wrapper[data-fx="stack"] img {
+            grid-area: 1 / 1;
+            max-width: 92%;
+            max-height: 94%;
+            transform: translate(var(--px, 0px), var(--py, 0px)) scale(var(--scale)) rotate(var(--tilt));
+        }
+        .image-wrapper[data-fx="stack"] img.pile { display: block; }
+        .image-wrapper[data-fx="stack"] img.active { animation: fx-stack 0.62s cubic-bezier(0.16, 0.84, 0.3, 1) both; }
+        .image-wrapper[data-fx="stack"] img.fr-print { padding: 7px; border-radius: 2px; }
+        .image-wrapper[data-fx="stack"] img.fr-film {
+            padding: 12px 28px;
+            border-radius: 3px;
+            background:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='26'%3E%3Crect x='8' y='7' width='12' height='12' rx='3' fill='%23F3E6DC'/%3E%3C/svg%3E") 0 0 / 28px 26px repeat-y,
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='26'%3E%3Crect x='8' y='7' width='12' height='12' rx='3' fill='%23F3E6DC'/%3E%3C/svg%3E") 100% 0 / 28px 26px repeat-y,
+                #171210;
+        }
+        @keyframes fx-stack {
+            from { opacity: 0; translate: var(--fx-x, 60%) var(--fx-y, -30%); rotate: var(--fx-r, 14deg); scale: 1.25; }
+            45%  { opacity: 0.92; }
+            to   { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; }
+        }
+
+        /* ============================================================
+           MÀN "KỶ NIỆM": xấp ảnh -> tháo dây -> mở bìa -> lật từng ảnh
+           Mọi kích thước tính theo --u (1% bề ngang sân khấu, do JS đặt)
+           ============================================================ */
+        .kn-open {
+            position: absolute;
+            top: 14px; left: 14px;
+            z-index: 12;
+            height: 44px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 16px 0 12px;
+            font: inherit;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #fff;
+            background: var(--coral-ink);
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 8px 18px rgba(220, 68, 51, 0.28);
+            transition: background 0.2s, transform 0.15s, opacity 0.3s;
+        }
+        .kn-open svg { width: 22px; height: 22px; }
+        .kn-open:hover { background: var(--coral-deep); }
+        .kn-open:active { transform: scale(0.96); }
+        .kn-open:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+        body.is-full.idle .kn-open { opacity: 0; pointer-events: none; }
+
+        .kn { position: fixed; inset: 0; z-index: 1000; display: none; place-items: center; background: #231B18; }
+        .kn.on { display: grid; }
+        .kn-stage {
+            --paper: #E4E0DB;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--paper);
+            touch-action: none;
+            cursor: pointer;
+        }
+        /* Màn hình rộng: thu về khung dọc như điện thoại */
+        @media (min-aspect-ratio: 3/4) {
+            .kn-stage { width: auto; height: min(94dvh, 1100px); aspect-ratio: 9 / 16; border-radius: 28px; }
+        }
+        .kn-scene, .kn-scene > .kn-layer { position: absolute; inset: 0; }
+        .kn-scene > .kn-layer { overflow: hidden; }
+        .kn-paper {
+            background:
+                linear-gradient(178deg, transparent 49.7%, rgba(80, 60, 45, 0.07) 50%, rgba(255, 255, 255, 0.35) 50.3%, transparent 51.5%),
+                radial-gradient(120% 80% at 50% 40%, #EDEAE6, #DAD5CF);
+        }
+
+        .kn-ui { position: absolute; inset: 0; pointer-events: none; z-index: 50; }
+        .kn-btn {
+            position: absolute;
+            top: max(12px, env(safe-area-inset-top));
+            width: 44px; height: 44px;
+            display: grid; place-items: center;
+            color: #3B2F2A;
+            background: rgba(255, 255, 255, 0.82);
+            border: none; border-radius: 50%;
+            box-shadow: 0 2px 10px rgba(60, 40, 30, 0.18);
+            cursor: pointer;
+            pointer-events: auto;
+        }
+        .kn-btn svg { width: 20px; height: 20px; }
+        .kn-btn:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+        .kn-close { left: 12px; }
+        .kn-music { right: 12px; }
+        .kn-music .ico-on { display: none; }
+        .kn-music.on .ico-on { display: block; }
+        .kn-music.on .ico-off { display: none; }
+        .kn-pause {
+            position: absolute; left: 50%; top: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: 600; font-size: 0.95rem; color: #fff;
+            background: rgba(43, 34, 32, 0.8);
+            padding: 10px 18px; border-radius: 999px;
+            opacity: 0; transition: opacity 0.15s;
+        }
+        .kn.paused .kn-pause { opacity: 1; }
+
+        .kn-hand { font-family: 'Patrick Hand', 'Dancing Script', cursive; color: #2E2522; line-height: 1.15; }
+        .kn-script { font-family: 'Dancing Script', cursive; font-weight: 700; color: #2E2522; line-height: 1; }
+
+        /* --- Khung ảnh --- */
+        .kn-ph {
+            position: absolute;
+            left: 50%; top: 50%;
+            width: calc(var(--u) * var(--w));
+            box-shadow: 0 calc(var(--u) * 0.6) calc(var(--u) * 1.8) rgba(50, 35, 25, 0.32), 0 1px 2px rgba(50, 35, 25, 0.25);
+            will-change: transform, opacity;
+        }
+        .kn-ph canvas { display: block; width: 100%; height: auto; }
+        .kn-ph.polaroid { background: #FFFEFB; padding: calc(var(--u) * 2.6) calc(var(--u) * 2.6) calc(var(--u) * 9); }
+        .kn-ph.print { background: #FFFEFB; padding: calc(var(--u) * 1.1); }
+        .kn-ph.film { display: grid; grid-template-columns: calc(var(--u) * 5.6) minmax(0, 1fr) calc(var(--u) * 5.6); }
+        .kn-ph.film .mid { background: #171210; padding: calc(var(--u) * 2.4) 0; }
+        .kn-ph.film i {
+            position: relative;
+            background: #171210;
+            -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 30'%3E%3Cpath fill-rule='evenodd' d='M0 0h28v30H0zM10 8.500a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-7a3 3 0 0 0-3-3z'/%3E%3C/svg%3E") 0 0 / 100% auto repeat-y;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 30'%3E%3Cpath fill-rule='evenodd' d='M0 0h28v30H0zM10 8.500a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-7a3 3 0 0 0-3-3z'/%3E%3C/svg%3E") 0 0 / 100% auto repeat-y;
+        }
+        .kn-ph.film b {
+            position: absolute; left: 0; top: 50%;
+            width: calc(var(--u) * 5.6);
+            font-size: calc(var(--u) * 1.5); font-weight: 600; letter-spacing: 0.08em; line-height: 1;
+            color: #FFC94A; white-space: nowrap;
+            writing-mode: vertical-rl; transform: translateY(-50%) rotate(180deg);
+            padding-right: calc(var(--u) * 0.1);
+        }
+        .kn-ph .pic { position: relative; display: block; }
+        /* Vệt sáng cam như phim bị lọt sáng */
+        .kn-ph.leak .pic::after {
+            content: ""; position: absolute; inset: 0;
+            background: radial-gradient(70% 60% at 100% 20%, rgba(255, 120, 50, 0.6), transparent 70%);
+            mix-blend-mode: screen;
+        }
+
+        /* --- Cảnh 1: xấp ảnh + thanh tiến độ --- */
+        .kn-ghost {
+            position: absolute; left: 0; right: 0; top: 13%;
+            text-align: center; font-style: italic; font-weight: 500;
+            font-size: calc(var(--u) * 11.5); line-height: 1.2; color: rgba(60, 45, 38, 0.17);
+        }
+        .kn-tape {
+            position: absolute; left: 50%; top: 27.5%;
+            width: calc(var(--u) * 24); height: calc(var(--u) * 5.4);
+            transform: translateX(-50%);
+            background: linear-gradient(#FF9DBB 0 34%, #FF5C8D 34% 72%, #DC4433 72%);
+        }
+        .kn-bar {
+            position: absolute; left: 7%; right: 7%; bottom: max(5.5%, env(safe-area-inset-bottom));
+            height: calc(var(--u) * 12);
+            border-radius: 999px; overflow: hidden; background: #FBF9F6;
+            box-shadow: 0 2px 10px rgba(60, 40, 30, 0.14);
+        }
+        .kn-fill {
+            position: absolute; inset: 0 auto 0 0; width: 26%;
+            background: linear-gradient(#FFC4D5 0 26%, #FF9DBB 26% 50%, #FF8A6E 50% 74%, #FFC94A 74%);
+            transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .kn-fill::after { /* cuộn giấy đang trải ra */
+            content: ""; position: absolute; right: calc(var(--u) * -5); top: 0; bottom: 0; width: calc(var(--u) * 9);
+            background: linear-gradient(90deg, #B9B2AA, #F4F1EC 30%, #FFF 50%, #D3CCC4 85%, #B4ACA3);
+            border-radius: calc(var(--u) * 1.4);
+        }
+        .kn-bar span {
+            position: absolute; inset: 0; overflow: hidden; display: flex; align-items: center;
+            padding-left: calc(var(--u) * 6);
+            font-weight: 700; font-size: calc(var(--u) * 4); color: #2E2522; white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* --- Cảnh 2: bìa có dây buộc --- */
+        .kn-cover { perspective: calc(var(--u) * 260); }
+        .kn-door { position: absolute; top: 0; bottom: 0; overflow: hidden; backface-visibility: hidden; will-change: transform; }
+        .kn-door.l { left: 0; width: 66%; transform-origin: 0 50%; border-right: 2px solid #3B2F2A; }
+        .kn-door.r { right: 0; width: 34.1%; transform-origin: 100% 50%; box-shadow: calc(var(--u) * -1) 0 calc(var(--u) * 3) rgba(60, 40, 30, 0.16); }
+        .kn-face { position: absolute; top: 0; bottom: 0; width: calc(var(--sw) * 1px); background: radial-gradient(130% 90% at 40% 45%, #F3EDE6, #DDD3C9); }
+        .kn-door.l .kn-face { left: 0; }
+        .kn-door.r .kn-face { right: 0; }
+        .kn-title { position: absolute; left: 0; right: 0; top: 12%; text-align: center; transform: rotate(-8deg); }
+        .kn-title .a { font-size: calc(var(--u) * 23); display: block; margin-right: calc(var(--u) * 14); }
+        .kn-title .b { font-size: calc(var(--u) * 16); display: block; margin-left: calc(var(--u) * 24); }
+        .kn-side {
+            position: absolute; right: 14%; bottom: 14%;
+            writing-mode: vertical-rl; font-size: calc(var(--u) * 3.6); color: rgba(60, 45, 38, 0.45);
+        }
+        .kn-count { position: absolute; left: 7%; bottom: 8%; font-size: calc(var(--u) * 5); color: rgba(60, 45, 38, 0.7); }
+        .kn-tuck { position: absolute; left: 0; top: 0; bottom: 0; width: 66%; overflow: hidden; }
+        .kn-card {
+            position: absolute; left: calc(var(--u) * 12); top: calc(12% + var(--u) * 49);
+            width: calc(var(--u) * 62);
+            background: #BFE0F5;
+            border-top: calc(var(--u) * 1.4) solid #FF7A5C;
+            box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(50, 35, 25, 0.3);
+            padding: calc(var(--u) * 4);
+        }
+        .kn-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--u) * 1); background: #FFC94A; }
+        .kn-card p { font-size: calc(var(--u) * 4.4); line-height: 1.35; color: #2E2522; margin: calc(var(--u) * 1) 0 calc(var(--u) * 4); }
+        .kn-card p b { display: block; }
+        .kn-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 1); }
+        .kn-mini canvas { width: 100%; aspect-ratio: 1; display: block; }
+        .kn-string { position: absolute; left: 0; right: 0; top: 50%; width: 100%; height: calc(var(--u) * 30); overflow: visible; }
+        .kn-string path { fill: none; stroke: #A08870; stroke-width: 1.1; stroke-linecap: round; }
+
+        /* --- Cảnh 3: trang chào --- */
+        .kn-inside { background: #2B2220; }
+        .kn-folder { position: absolute; left: 0; right: 0; top: 0; height: 125%; }
+        .kn-tab { position: absolute; left: 0; right: 0; top: 7%; height: 8%; }
+        .kn-tab svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .kn-tab span { position: absolute; left: 10%; top: 12%; font-size: calc(var(--u) * 4); color: #5B4310; }
+        .kn-sheet { position: absolute; left: 0; right: 0; top: 11%; bottom: 0; background: #FFFCF7; }
+        .kn-hello { position: absolute; left: 0; right: 0; top: 30%; text-align: center; }
+        .kn-hello .hi { font-size: calc(var(--u) * 10); display: block; }
+        .kn-hello .who { font-weight: 700; font-size: calc(var(--u) * 7); display: block; margin-top: calc(var(--u) * 1); color: #2E2522; }
+        .kn-spot { position: absolute; left: 0; right: 0; top: 43%; height: 34%; }
+        .kn-foot { position: absolute; left: 0; right: 0; top: 82%; text-align: center; font-size: calc(var(--u) * 6.2); }
+
+        /* --- Cảnh 4: lật từng ảnh --- */
+        .kn-no { position: absolute; left: 50%; top: 9%; transform: translateX(-50%); font-size: calc(var(--u) * 13); white-space: nowrap; }
+        .kn-no svg { position: absolute; left: -14%; top: -12%; width: 128%; height: 124%; overflow: visible; }
+        .kn-no path { fill: none; stroke: #C23826; stroke-width: 1.5; stroke-linecap: round; }
+        .kn-say { position: absolute; left: 8%; right: 8%; top: 46%; text-align: center; font-size: calc(var(--u) * 9.5); }
+        .kn-dots { position: absolute; left: 0; right: 0; bottom: max(4%, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: calc(var(--u) * 1.6); }
+        .kn-dots i { width: calc(var(--u) * 1.8); height: calc(var(--u) * 1.8); border-radius: 50%; background: rgba(60, 45, 38, 0.22); }
+        .kn-dots i.on { background: #DC4433; }
+
+        /* --- Cảnh cuối --- */
+        .kn-end { background: #FFFCF7; }
+        .kn-end h2 { position: absolute; left: 6%; right: 6%; top: 10%; text-align: center; font-size: calc(var(--u) * 14); }
+        .kn-end p { position: absolute; left: 8%; right: 8%; top: 73%; text-align: center; font-size: calc(var(--u) * 6.4); }
+        .kn-acts { position: absolute; left: 7%; right: 7%; bottom: max(6%, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .kn-acts button {
+            font: inherit; font-weight: 700; font-size: 1rem; min-height: 50px;
+            border-radius: 14px; border: 1.5px solid var(--line); background: #fff; color: var(--text); cursor: pointer;
+        }
+        .kn-acts button.main { background: var(--coral-ink); border-color: var(--coral-ink); color: #fff; }
+        .kn-acts button:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+        @media (max-width: 768px) {
+            .kn-open { top: 10px; left: 10px; height: 40px; border-radius: 12px; font-size: 0.85rem; padding: 0 12px 0 9px; }
+            .image-wrapper[data-fx="stack"] img.fr-print { padding: 5px; }
+            .image-wrapper[data-fx="stack"] img.fr-film { padding: 9px 24px; background-size: 24px 22px, 24px 22px, auto; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .image-wrapper[data-fx="stack"] img.active { animation: fx-fade 0.4s ease both; }
+        }
     </style>
 </head>
 <body>
@@ -676,6 +936,7 @@
                     <span id="playText">Tự chạy</span>
                 </button>
                 <select class="size-select" id="fxSelect" aria-label="Hiệu ứng chuyển ảnh">
+                    <option value="stack" selected>Xấp ảnh</option>
                     <option value="random">Ngẫu nhiên</option>
                     <option value="fade">Mờ dần</option>
                     <option value="slide">Trượt</option>
@@ -711,6 +972,10 @@
             </button>
             <div class="image-wrapper" id="imageWrapper" data-fx="develop" data-dir="next"></div>
             <div class="slide-progress" id="slideProgress" aria-hidden="true"><span></span></div>
+            <button type="button" class="kn-open" id="knOpen">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="3.500" width="12" height="14" rx="1.500" transform="rotate(8 14 10)"/><path d="M6.500 7L4 7.600l2.800 13 9.200-2"/></svg>
+                Kỷ niệm 2026
+            </button>
             <div class="viewer-tools" id="viewerTools">
                 <span class="mini-counter" id="miniCounter">1 / 68</span>
                 <button type="button" class="tool-btn" id="miniPlay" aria-label="Tự chạy">
@@ -728,6 +993,23 @@
         </div>
 
         <nav class="filmstrip" id="filmstrip" aria-label="Danh sách ảnh"></nav>
+    </div>
+
+    <!-- MÀN KỶ NIỆM -->
+    <div class="kn" id="kn" role="dialog" aria-modal="true" aria-label="Kỷ niệm của nhóm">
+        <div class="kn-stage" id="knStage">
+            <div class="kn-scene" id="knScene"></div>
+            <div class="kn-ui">
+                <button type="button" class="kn-btn kn-close" id="knClose" aria-label="Đóng, về album">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+                <button type="button" class="kn-btn kn-music" id="knMusic" aria-label="Bật hoặc tắt nhạc">
+                    <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L13 19V5L7.500 9.500zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg>
+                    <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L13 19V5L7.500 9.500zM17 9.500l5 5M22 9.500l-5 5"/></svg>
+                </button>
+                <span class="kn-pause" aria-hidden="true">Đang dừng</span>
+            </div>
+        </div>
     </div>
 
     <div id="status-container" role="status">
@@ -839,6 +1121,7 @@
 
         function setMusicUI(playing) {
             musicBox.classList.toggle('playing', playing);
+            document.getElementById('knMusic').classList.toggle('on', playing);
             musicBtn.setAttribute('aria-label', playing ? 'Tạm dừng nhạc' : 'Phát nhạc');
         }
 
@@ -959,6 +1242,39 @@
         let navDir = 'next';
         let shownIndex = -1;
         let lastFx = 'develop';
+        // Xấp ảnh: giữ lại vài ảnh vừa xem nằm bên dưới ảnh mới
+        const PILE_MAX = 5;
+        let pile = [];
+        let shownImg = null;
+
+        function stackUp(img) {
+            const useStack = lastFx === 'stack';
+            if (!useStack) pile = [];
+            else if (shownImg && shownImg !== img) pile = [...pile.filter(p => p !== shownImg && p !== img), shownImg].slice(-PILE_MAX);
+            else pile = pile.filter(p => p !== img);
+            shownImg = img;
+            if (useStack) {
+                const r = (a, b) => (a + Math.random() * (b - a)).toFixed(1);
+                const side = navDir === 'prev' ? -1 : 1;
+                const st = img.style;
+                st.setProperty('--px', r(-12, 12) + 'px');
+                st.setProperty('--py', r(-10, 10) + 'px');
+                st.setProperty('--tilt', r(-5, 5) + 'deg');
+                st.setProperty('--fx-x', side * r(35, 80) + '%');
+                st.setProperty('--fx-y', r(-60, 45) + '%');
+                st.setProperty('--fx-r', side * r(8, 20) + 'deg');
+                img.classList.remove('fr-film', 'fr-print');
+                const kind = ['', 'fr-film', '', 'fr-print'][currentIndex % 4];
+                if (kind) img.classList.add(kind);
+            } else images.forEach(im => { im.classList.remove('fr-film', 'fr-print'); im.style.removeProperty('--tilt'); });
+            images.forEach(im => {
+                const z = pile.indexOf(im);
+                im.classList.toggle('pile', z >= 0);
+                im.style.zIndex = im === img ? 10 : z >= 0 ? z + 1 : '';
+            });
+            // Tải sẵn ảnh kế tiếp để bay vào là thấy ngay
+            [1, 2].forEach(k => { images[(currentIndex + k) % images.length].loading = 'eager'; });
+        }
 
         function pickEffect() {
             if (fxSelect.value !== 'random') return fxSelect.value;
@@ -985,6 +1301,7 @@
                 gallery.dataset.fx = lastFx;
                 gallery.dataset.dir = navDir;
                 shownIndex = currentIndex;
+                stackUp(images[currentIndex]);
                 if (slideshowOn) scheduleNext();
             }
             images.forEach((img, i) => img.classList.toggle('active', i === currentIndex));
@@ -1103,7 +1420,7 @@
 
         // Phím mũi tên trái / phải, phím cách để bật / tắt tự chạy
         document.addEventListener('keydown', e => {
-            if (e.target.tagName === 'SELECT') return;
+            if (knOn || e.target.tagName === 'SELECT') return;
             if (e.key === 'ArrowRight') goNext();
             if (e.key === 'ArrowLeft') goPrev();
             if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) { isFull ? exitFull() : enterFull(); }
@@ -1266,6 +1583,374 @@
 
         updateGallery();
         loadDatabaseImages();
+
+        // ============================================================
+        // MÀN "KỶ NIỆM": xấp ảnh -> tháo dây -> mở bìa -> lật từng ảnh
+        // Chạm: sang bước tiếp theo. Giữ: tạm dừng.
+        // ============================================================
+        const KN = {
+            title: ['Kỷ niệm', 'năm 2026'],          // chữ lớn trên bìa
+            bar: 'Đang xếp lại kỷ niệm 2026',        // chữ trên thanh tiến độ
+            hello: ['Xin chào', 'cả nhóm mình'],     // trang chào
+            pile: 16,                                // số ảnh bay vào xấp
+            pages: 8,                                // số ảnh được lật xem riêng
+            pageTime: 2600                           // mỗi ảnh dừng bao lâu (mili giây)
+        };
+        const kn = document.getElementById('kn');
+        const knStage = document.getElementById('knStage');
+        const knScene = document.getElementById('knScene');
+        const knOpenBtn = document.getElementById('knOpen');
+        const knCalm = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let knOn = false, knRun = 0, knPaused = false, knSkip = false, knPhase = '';
+
+        const knRand = (a, b) => a + Math.random() * (b - a);
+        const knAbort = () => new DOMException('Đã đóng', 'AbortError');
+        function knEl(cls, html) { const d = document.createElement('div'); d.className = cls; if (html) d.innerHTML = html; return d; }
+        function knLayer(cls, html) { const d = knEl('kn-layer ' + cls, html); knScene.appendChild(d); return d; }
+
+        // Mọi chuyển động và khoảng chờ đều là Web Animation, nên tạm dừng / bỏ qua / đóng đều ăn ngay
+        function knAnim(el, frames, ms, easing = 'cubic-bezier(0.2, 0.8, 0.2, 1)', delay = 0) {
+            if (knCalm.matches && frames.length > 1) {
+                const a = frames[0].opacity ?? 1, b = frames[frames.length - 1].opacity ?? 1;
+                frames = [{ opacity: a === b ? 0 : a }, { opacity: b }];
+            }
+            const an = el.animate(frames, { duration: ms, easing, delay, fill: 'backwards' });
+            if (knPaused) an.pause();
+            an.finished.catch(() => {});
+            return an.finished;
+        }
+        const knWait = (ms) => knAnim(knStage, [], ms, 'linear');
+        const knRunning = () => knStage.getAnimations({ subtree: true });
+        // Đặt trạng thái cuối rồi chạy hiệu ứng tới đó
+        function knTo(el, from, to, ms, easing, delay) {
+            Object.assign(el.style, to);
+            return knAnim(el, [from, to], ms, easing, delay);
+        }
+
+        // Tải ảnh rồi thu nhỏ vào canvas cho nhẹ máy
+        async function knLoad(item) {
+            const im = new Image();
+            im.src = item.src;
+            await Promise.race([im.decode(), new Promise((_, no) => setTimeout(() => no(new Error('Quá lâu')), 12000))]);
+            const k = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight));
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(im.naturalWidth * k));
+            c.height = Math.max(1, Math.round(im.naturalHeight * k));
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            return { no: item.no, pic: c, ar: c.width / c.height };
+        }
+        // Cắt ảnh theo tỉ lệ; ảnh dọc ưu tiên giữ phần trên để không mất mặt
+        function knCrop(p, ar, px) {
+            const { width: W, height: H } = p.pic;
+            let w = W, h = W / ar;
+            if (h > H) { h = H; w = H * ar; }
+            const c = document.createElement('canvas');
+            c.width = Math.round(px); c.height = Math.round(px / ar);
+            c.getContext('2d').drawImage(p.pic, (W - w) / 2, (H - h) * 0.3, w, h, 0, 0, c.width, c.height);
+            return c;
+        }
+        function knFrame(p, kind, w, ar, leak) {
+            const d = knEl('kn-ph ' + kind + (leak ? ' leak' : ''));
+            d.style.setProperty('--w', w);
+            const pic = document.createElement('span');
+            pic.className = 'pic';
+            pic.appendChild(knCrop(p, ar, Math.min(900, w * knStage.clientWidth / 100 * 2)));
+            if (kind === 'film') {
+                const mid = knEl('mid');
+                mid.appendChild(pic);
+                d.append(document.createElement('i'), mid, document.createElement('i'));
+                const b = document.createElement('b');
+                b.textContent = 'KỶ NIỆM 400   ▸ ' + p.no;
+                d.appendChild(b);
+            } else d.appendChild(pic);
+            return d;
+        }
+        const knAt = (x, y, r, s = 1) => `translate(-50%, -50%) translate(calc(var(--u) * ${x}), calc(var(--u) * ${y})) rotate(${r}deg) scale(${s})`;
+
+        // Ném một tấm ảnh vào xấp
+        const KN_FROM = [[10, -95], [95, -40], [-95, -30], [80, 60], [-20, -100], [-90, 50]];
+        function knThrow(el, i, x, y, r, ms = 640) {
+            const [fx, fy] = KN_FROM[i % KN_FROM.length];
+            const end = knAt(x, y, r);
+            el.style.transform = end;
+            return knAnim(el, [
+                { transform: knAt(fx, fy, r + (fx > 0 ? 16 : -16), 1.3), opacity: 0 },
+                { opacity: 0.88, offset: 0.4 },
+                { transform: end, opacity: 1 }
+            ], ms, 'cubic-bezier(0.16, 0.84, 0.3, 1)');
+        }
+
+        // --- Cảnh 1 ---
+        async function knScenePile(load, total, check) {
+            knPhase = 'pile';
+            const L = knLayer('kn-paper', '<div class="kn-ghost">Khoảnh khắc<br>ý nghĩa</div><div class="kn-tape"></div>');
+            const pile = knEl('kn-layer'); pile.style.cssText = 'position:absolute;inset:0;top:4%';
+            const bar = knEl('kn-bar', '<div class="kn-fill"><span></span></div>');
+            L.append(pile, bar);
+            const fill = bar.firstChild, label = fill.firstChild;
+            const setBar = (p) => { fill.style.width = (26 + p * 0.74) + '%'; label.textContent = `${Math.round(p)}%  ${KN.bar}`; };
+            setBar(0);
+            const kinds = ['polaroid', 'print', 'film', 'polaroid', 'film', 'polaroid', 'print'];
+            for (let i = 0; i < total && !knSkip; i++) {
+                const p = await load(i);
+                check();
+                setBar((i + 1) / total * 100);
+                if (!p) continue;
+                const kind = kinds[i % kinds.length], wide = p.ar > 1.1;
+                const ar = kind === 'polaroid' ? (wide ? 1.12 : 0.95) : (wide ? 1.25 : 0.74);
+                const el = knFrame(p, kind, wide ? 68 : kind === 'film' ? 58 : 60, ar, i % 5 === 3);
+                pile.appendChild(el);
+                knThrow(el, i, knRand(-7, 7), knRand(-6, 7), knRand(-7, 7));
+                if (pile.children.length > 11) pile.firstChild.remove();
+                await knWait(i < 3 ? 560 : 430);
+            }
+            setBar(100);
+            if (!knSkip) await knWait(650);
+            knSkip = false;
+            return L;
+        }
+
+        // --- Cảnh 2 + 3: bìa, dây buộc, cửa mở ra trang chào ---
+        async function knSceneCover(old, ready) {
+            knPhase = 'cover';
+            const inside = knLayer('kn-inside', `
+                <div class="kn-folder">
+                    <div class="kn-tab"><svg viewBox="0 0 100 20" preserveAspectRatio="none"><path d="M0 1 H42 Q45 1 47 4 L50 7 H93 Q96 7 96 10 V20 H0Z" fill="#FFC94A"/></svg><span class="kn-hand">Góc kí ức của nhóm</span></div>
+                    <div class="kn-sheet"></div>
+                </div>
+                <div class="kn-hello"><span class="hi kn-hand"></span><span class="who"></span></div>
+                <div class="kn-spot"></div>
+                <div class="kn-foot kn-hand">Cùng nhìn lại<br>những khoảnh khắc ý nghĩa</div>`);
+            inside.style.visibility = 'hidden';          // chỉ lộ ra khi bìa đã che kín
+            inside.querySelector('.hi').textContent = KN.hello[0];
+            inside.querySelector('.who').textContent = KN.hello[1];
+            const spot = inside.querySelector('.kn-spot');
+            const small = (p, r) => { const f = knFrame(p, 'print', p.ar > 1.1 ? 52 : 40, p.ar > 1.1 ? 1.3 : 0.8); f.style.transform = knAt(0, 0, r); spot.appendChild(f); return f; };
+            small(ready[0], -2);
+
+            const face = `<div class="kn-face"><div class="kn-title kn-script"><span class="a"></span><span class="b"></span></div><span class="kn-side kn-hand">Khoảnh khắc chọn lọc</span><span class="kn-count kn-hand">${images.length} tấm ảnh</span></div>`;
+            const cover = knLayer('kn-cover', `
+                <div class="kn-door l">${face}</div>
+                <div class="kn-tuck"><div class="kn-card"><p>Dành riêng cho<b></b></p><div class="kn-mini"></div></div></div>
+                <div class="kn-door r">${face}</div>
+                <svg class="kn-string" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
+                    <path class="s1" pathLength="1" d="M0 4 Q34 7 66 5"/><path class="s2" pathLength="1" d="M100 3 Q82 7 66 5"/>
+                    <path class="bow" pathLength="1" d="M66 5 C58 -6 50 -1 55 4 S64 6 66 5"/><path class="bow" pathLength="1" d="M66 5 C74 -7 84 -3 78 3 S69 6 66 5"/>
+                    <path class="bow" pathLength="1" d="M66 5 Q61 12 63 19"/><path class="bow" pathLength="1" d="M66 5 Q73 11 72 22"/>
+                </svg>`);
+            cover.style.setProperty('--sw', knStage.clientWidth);
+            cover.querySelectorAll('.a').forEach(e => e.textContent = KN.title[0]);
+            cover.querySelectorAll('.b').forEach(e => e.textContent = KN.title[1]);
+            cover.querySelector('.kn-card b').textContent = KN.hello[1];
+            const mini = cover.querySelector('.kn-mini');
+            for (let i = 0; i < 9; i++) mini.appendChild(knCrop(ready[i % ready.length], 1, 7)); // 7px phóng to = mờ, giữ bí mật
+            const card = cover.querySelector('.kn-card');
+            card.style.transform = 'rotate(-13deg)';
+
+            await knAnim(cover, [{ opacity: 0 }, { opacity: 1 }], 520, 'ease');
+            old.remove();
+            inside.style.visibility = '';
+            await knWait(1300);
+
+            // Tháo nơ rồi rút dây
+            const cut = (sel, ms, delay) => Promise.all([...cover.querySelectorAll(sel)].map(e => {
+                e.style.strokeDasharray = '1 1.2';
+                return knTo(e, { strokeDashoffset: 0, opacity: 1 }, { strokeDashoffset: 1.05, opacity: 0 }, ms, 'cubic-bezier(0.6, 0, 0.4, 1)', delay);
+            }));
+            await cut('.bow', 520, 0);
+            cut('.s1, .s2', 480, 0);
+            // Tấm thiệp tuột ra ngoài
+            await knTo(card, { transform: 'rotate(-13deg)' }, { transform: 'translate(-190%, 80%) rotate(-42deg)' }, 820, 'cubic-bezier(0.55, 0, 0.6, 1)');
+            // Mở hai cánh bìa
+            const dl = cover.querySelector('.kn-door.l'), dr = cover.querySelector('.kn-door.r');
+            knTo(dr, { transform: 'rotateY(0deg)' }, { transform: 'rotateY(94deg)' }, 800, 'cubic-bezier(0.5, 0, 0.5, 1)');
+            await knTo(dl, { transform: 'rotateY(0deg)' }, { transform: 'rotateY(-94deg)' }, 950, 'cubic-bezier(0.5, 0, 0.5, 1)', 260);
+            cover.remove();
+
+            // Tiến sát vào trang chào, ảnh nhỏ lật liên tục
+            knTo(inside.querySelector('.kn-folder'), { transform: 'translateY(0)' }, { transform: 'translateY(-13%)' }, 1100, 'cubic-bezier(0.4, 0, 0.2, 1)');
+            for (let i = 1; i < 7; i++) {
+                await knWait(360);
+                const f = small(ready[i % ready.length], knRand(-5, 5));
+                knAnim(f, [{ opacity: 0, transform: knAt(knRand(-5, 5), -5, 0, 1.08) }, { opacity: 1, transform: f.style.transform }], 220);
+            }
+            await knWait(1100);
+            return inside;
+        }
+
+        // --- Cảnh 4 ---
+        async function knScenePages(old, pages) {
+            knPhase = 'pages';
+            const L = knLayer('kn-paper');
+            const box = knEl(''); box.style.cssText = 'position:absolute;inset:0;top:12%';
+            const dots = knEl('kn-dots', pages.map(() => '<i></i>').join(''));
+            L.append(box, dots);
+            const kinds = ['print', 'polaroid', 'film', 'print', 'polaroid', 'print', 'film', 'polaroid'];
+            const uH = knStage.clientHeight / knU();                     // chiều cao sân khấu tính theo --u
+            const place = (p, i) => {
+                const kind = kinds[i % kinds.length], extra = { print: 2.2, polaroid: 5.2, film: 11.2 }[kind];
+                const ar = Math.min(1.5, Math.max(0.6, p.ar));           // gần như giữ nguyên ảnh, chỉ cắt khi quá dài
+                const w = Math.min(84, (uH * 0.62) * ar + extra);
+                const el = knFrame(p, kind, w, ar, false);
+                box.appendChild(el);
+                return el;
+            };
+            let no = null;
+            const number = (p) => {
+                if (no) no.remove();
+                no = knEl('kn-no kn-hand', `Ảnh ${p.no}<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M88 9 C62 -3 12 1 5 18 S42 40 70 35 S104 14 74 5"/></svg>`);
+                L.appendChild(no);
+                const ring = no.querySelector('path');
+                ring.style.strokeDasharray = '1 1.2';
+                knTo(ring, { strokeDashoffset: 1.05 }, { strokeDashoffset: 0 }, 620, 'ease-in-out', 260);
+                return no;
+            };
+
+            // Lời dẫn trên nền ảnh mờ, rồi ảnh rõ dần
+            const say = knEl('kn-say kn-hand', 'Mình bắt đầu<br>từ đây nhé.');
+            const first = place(pages[0], 0);
+            first.style.transform = knAt(0, 0, 0);
+            dots.children[0].classList.add('on');
+            L.appendChild(say);
+            const mist = first.animate([{ filter: 'blur(14px)', opacity: 0.45 }, { filter: 'blur(14px)', opacity: 0.45 }], { duration: 60000 });
+            await knAnim(L, [{ opacity: 0 }, { opacity: 1 }], 450, 'ease');
+            old.remove();
+            await knWait(1500);
+            mist.cancel();
+            knTo(say, { opacity: 1 }, { opacity: 0 }, 350, 'ease');
+            knAnim(first, [{ filter: 'blur(14px)', opacity: 0.45 }, { filter: 'blur(0px)', opacity: 1 }], 600, 'ease');
+            knAnim(number(pages[0]), [{ opacity: 0 }, { opacity: 1 }], 500, 'ease');
+            await knWait(KN.pageTime);
+
+            for (let i = 1; i < pages.length; i++) {
+                const el = place(pages[i], i);
+                knThrow(el, i, knRand(-2, 2), knRand(-1.5, 1.5), knRand(-4, 4), 700);
+                if (box.children.length > 5) box.firstChild.remove();
+                knAnim(number(pages[i]), [{ opacity: 0 }, { opacity: 1 }], 350, 'ease', 120);
+                [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+                await knWait(KN.pageTime);
+            }
+            return L;
+        }
+
+        // --- Cảnh cuối ---
+        async function knSceneEnd(old, ready) {
+            knPhase = 'end';
+            const left = Math.max(0, images.length - KN.pages);
+            const L = knLayer('kn-end', `<h2 class="kn-script">Hẹn gặp lại nhé</h2><div class="kn-wall"></div><p class="kn-hand">${left ? `Còn ${left} tấm nữa<br>đang chờ trong album` : 'Hẹn gặp ở những tấm ảnh sau'}</p><div class="kn-acts"><button type="button" data-kn="again">Xem lại</button><button type="button" class="main" data-kn="album">Về album</button></div>`);
+            const wall = L.querySelector('.kn-wall');
+            wall.style.cssText = 'position:absolute;inset:0;top:-6%;pointer-events:none';
+            await knAnim(L, [{ opacity: 0 }, { opacity: 1 }], 400, 'ease');
+            old.remove();
+            const n = Math.min(9, ready.length);
+            for (let i = 0; i < n; i++) {
+                const el = knFrame(ready[(ready.length - 1 - i)], i % 4 === 1 ? 'polaroid' : 'print', 33, 1);
+                wall.appendChild(el);
+                knThrow(el, i, (i % 3 - 1) * 29 + knRand(-1.5, 1.5), (Math.floor(i / 3) - 1) * 31 + knRand(-1.5, 1.5), knRand(-7, 7), 560);
+                await knWait(110);
+            }
+        }
+
+        async function knPlay() {
+            const run = ++knRun;
+            const check = () => { if (run !== knRun) throw knAbort(); };
+            knRunning().forEach(a => a.cancel());
+            knScene.innerHTML = '';
+            knSkip = false; setKnPaused(false);
+            // Bốc ngẫu nhiên trong toàn bộ album (cả ảnh trên mây), mỗi lần mở một bộ khác
+            const all = images.map((img, i) => ({ src: img.getAttribute('src'), no: i + 1 }));
+            for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+            const pick = all.slice(0, KN.pile), jobs = [];
+            const load = (i) => {
+                for (let k = i; k < Math.min(pick.length, i + 3); k++) if (!jobs[k]) jobs[k] = knLoad(pick[k]).catch(() => null); // tải trước 2 tấm
+                return jobs[i];
+            };
+            try {
+                const pile = await knScenePile(load, pick.length, check);
+                const ready = (await Promise.all(pick.map((_, i) => load(i)))).filter(Boolean);
+                check();
+                if (!ready.length) throw new Error('Không tải được ảnh nào');
+                const inside = await knSceneCover(pile, ready);
+                const pages = ready.slice(0, KN.pages).sort((a, b) => a.no - b.no);
+                const last = await knScenePages(inside, pages);
+                await knSceneEnd(last, ready);
+            } catch (e) {
+                if (e.name === 'AbortError') return;
+                console.error(e);
+                closeKn();
+                clearTimeout(statusTimer);
+                showStatus('Chưa tải được ảnh. Kiểm tra mạng rồi mở lại nhé.', 'var(--error)');
+                statusTimer = setTimeout(hideStatus, 4000);
+            }
+        }
+
+        const knU = () => Math.min(knStage.clientWidth, knStage.clientHeight * 0.5625) / 100;
+        function knResize() { if (knOn) knStage.style.setProperty('--u', knU() + 'px'); }
+        window.addEventListener('resize', knResize);
+
+        function setKnPaused(on) {
+            knPaused = on;
+            kn.classList.toggle('paused', on && knPhase !== 'end');
+            knRunning().forEach(a => { if (on) a.pause(); else if (a.playState === 'paused') a.play(); });
+        }
+        function knNext() {
+            if (knPhase === 'pile') knSkip = true;
+            knRunning().forEach(a => { try { a.finish(); } catch (e) {} });
+        }
+        function openKn() {
+            if (knOn || images.length === 0) return;
+            stopSlideshow();
+            knOn = true;
+            kn.classList.add('on');
+            knResize();
+            history.pushState({ kn: 1 }, '');       // nút Quay lại của điện thoại sẽ đóng màn này
+            document.getElementById('knClose').focus({ preventScroll: true });
+            playMusic();
+            knPlay();
+        }
+        function hideKn() {
+            if (!knOn) return;
+            knOn = false; knRun++;
+            knRunning().forEach(a => a.cancel());
+            knScene.innerHTML = '';
+            kn.classList.remove('on', 'paused');
+            knOpenBtn.focus({ preventScroll: true });
+        }
+        function closeKn() { if (knOn) { hideKn(); history.back(); } }
+        window.addEventListener('popstate', hideKn);
+
+        knOpenBtn.addEventListener('click', openKn);
+        document.getElementById('knClose').addEventListener('click', closeKn);
+        document.getElementById('knMusic').addEventListener('click', () => musicBtn.click());
+        knScene.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-kn]');
+            if (!b) return;
+            if (b.dataset.kn === 'again') knPlay(); else closeKn();
+        });
+
+        // Chạm = bước tiếp, giữ = tạm dừng
+        let knHold = null, knHeld = false, knDown = false;
+        knStage.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('button') || knPhase === 'end') return;
+            knDown = true; knHeld = false;
+            knHold = setTimeout(() => { knHeld = true; setKnPaused(true); }, 260);
+        });
+        const knRelease = (tap) => {
+            if (!knDown) return;
+            knDown = false; clearTimeout(knHold);
+            if (knHeld) setKnPaused(false); else if (tap) knNext();
+        };
+        window.addEventListener('pointerup', () => knRelease(true));
+        window.addEventListener('pointercancel', () => knRelease(false));
+        // Rời trang thì dừng, quay lại thì chạy tiếp
+        document.addEventListener('visibilitychange', () => { if (knOn) setKnPaused(document.hidden); });
+        document.addEventListener('keydown', (e) => {
+            if (!knOn) return;
+            if (e.key === 'Escape') closeKn();
+            else if (e.target.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+            else if (e.key === 'ArrowRight' && knPhase !== 'end') knNext();
+            else if (e.key === ' ') { e.preventDefault(); setKnPaused(!knPaused); }
+        });
     </script>
 </body>
 </html>
