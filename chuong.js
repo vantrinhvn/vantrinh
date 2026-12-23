@@ -8,8 +8,8 @@
     const LOI_NOEL = ['Chúc mừng', 'Giáng sinh', 'Chúc bạn một mùa Noel an lành'];
     const LOI_TET = ['Chúc mừng', 'năm mới', 'Chúc bạn xuân Đinh Mùi an khang'];
     const AM_LUONG = 0.5;     // 0 = tắt tiếng, 1 = to nhất
-    const GIAY = 1.75;        // chuông đung đưa bao lâu trước khi giật lên
-    const GIAY_CHUC = 3.6;    // lời chúc ở lại bao lâu
+    const GIAY = 0.75;        // chuông đung đưa bao lâu trước khi giật lên
+    const GIAY_CHUC = 2.8;    // lời chúc ở lại bao lâu
 
     const tools = document.getElementById('viewerTools');
     const viewer = document.querySelector('.image-viewer');
@@ -422,7 +422,6 @@
         loi.classList.remove('di'); void loi.offsetWidth; loi.classList.add('ra');
         chucT = GIAY_CHUC;
         if (!calm.matches) burst();
-        [1, 1.26, 1.498, 2].forEach((r, i) => ting(.42 + i * .1, r * .749, i * .085));   // chuỗi nốt đi lên
     }
     function hetChuc() { chucT = 0; loi.classList.remove('ra', 'di'); }
 
@@ -461,19 +460,18 @@
 
     function step(h) {
         time += h; left -= h;
-        if (stage === 'treo') { T = hang; if (left <= 0) to('nhun', .13); }
+        if (stage === 'treo') { T = hang; if (left <= 0) to('nhun', .1); }
         else if (stage === 'nhun') {
             T = hang + 24 * S;
             if (left <= 0) {                                // GIẬT: "keng" + tiếng vút, dây chùng uốn lượn
-                to('bay', .52); Av += 260 * S; yawv += 3.4 * dir; bv += 1.8 * dir; cw -= 3 * dir;
-                hit(1); ting(.5, 1.335, .07); vut(.55, 500, 2600, .3);
+                to('bay', .36); Av += 260 * S; yawv += 3.4 * dir; bv += 1.8 * dir; cw -= 3 * dir;
+                vut(.4, 500, 2600, .3); hit(.95);
+                [.11, .22, .34].forEach((t, i) => ting(.7 - i * .2, i % 2 ? 1 : 1.06, t));   // một hồi chuông duy nhất
             }
         } else if (stage === 'bay') {
             T = Math.max(hang * .6, 125 * S);
-            if (left <= 0) {                                // RÚT LÊN: rung liên hồi rồi mất hút
+            if (left <= 0) {                                // RÚT LÊN rồi mất hút
                 to('len', 9); y0v = 150 * S; yawv += 10 * dir; btn.classList.remove('on');
-                vut(.6, 700, 4200, .42);
-                [0, .09, .18, .28].forEach((t, i) => ting(.75 - i * .13, 1 + (i % 2) * .06, t));
             }
         }
         const v0 = Lv + y0v;
@@ -482,7 +480,7 @@
         y0 += y0v * h;
         const [k, d] = stage === 'bay' ? [62, 11] : stage === 'nhun' ? [190, 20] : [150, 14];
         Lv += ((T - L) * k - Lv * d) * h; L += Lv * h;
-        if (!landed && y0 > -8) { landed = true; hit(.55, 1.01); }
+        if (!landed && y0 > -8) landed = true;
         const vy = Lv + y0v;
 
         // Đẩy chuông từ từ trong 0,16 giây chứ không giật một phát
@@ -506,7 +504,7 @@
         if (Math.abs(rel) > LIM) {
             const s = Math.sign(rel), v = (cw - bv) * s;
             c = b + s * LIM;
-            if (v > 0) { cw = bv - s * v * .4; if (v > .45 && landed && stage !== 'len') hit(clamp(.22 + v / 5, .25, .75), s > 0 ? 1 : .985); }
+            if (v > 0) cw = bv - s * v * .4;
         }
         yawv += (-13 * yaw - 2.3 * yawv) * h; yaw += yawv * h; ylag += (yaw - ylag) * 9 * h;
         pitv += (-34 * pit - 2.2 * pitv) * h; pit += pitv * h;
@@ -587,8 +585,8 @@
         L = T = hang; y0 = -hang - 175 * S; a = -.05; b = lag = .24; c = .1; ph = .4; yaw = ylag = -1.15;
         landed = false; dir = -1; push = []; P = [];
         to('treo', GIAY);
-        swing([.3, 2.1], [.76, 1.9], [1.24, 1.5]);
-        stars = Array.from({ length: 9 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (30 + Math.random() * 64), y: -120 + Math.random() * 110, s: 8 + Math.random() * 9, t: .14 + i * .16 + Math.random() * .1, d: .55 + Math.random() * .4 }));
+        swing([.24, 2.4]);
+        stars = Array.from({ length: 9 }, (_, i) => ({ x: (i % 2 ? 1 : -1) * (30 + Math.random() * 64), y: -120 + Math.random() * 110, s: 8 + Math.random() * 9, t: .12 + i * .08 + Math.random() * .08, d: .45 + Math.random() * .3 }));
     }
     const hide3 = () => { if (gl) gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); bong.style.transform = cham.style.transform = 'translateY(-999px)'; };
     function frame(t) {
@@ -619,12 +617,12 @@
             calmT.forEach(clearTimeout); measure(); start(); stage = '';
             y0 = a = b = c = lag = 0; yaw = ylag = -.35; g.clearRect(0, 0, W, H); box.classList.add('on');
             rope(); drawBell(); hit(.8);
-            calmT = [setTimeout(() => ting(.6, .985), 420), setTimeout(() => { hide3(); chuc(); }, 1500), setTimeout(stop, 1500 + GIAY_CHUC * 1000)];
+            calmT = [setTimeout(() => { hide3(); chuc(); }, 1100), setTimeout(stop, 1100 + GIAY_CHUC * 1000)];
             return;
         }
         if (stage && stage !== 'len') {                  // đang treo hoặc đang nảy: rung thêm
             if (from) dir = from;
-            to('treo', 1.5); push = []; swing([0, 2.6], [.48, 1.9], [.96, 1.4]);
+            to('treo', .7); push = []; swing([0, 2.6]); hit(.7);
             return;
         }
         measure(); start();
